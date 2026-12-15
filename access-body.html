@@ -1,0 +1,95 @@
+<header class="hero">
+  <div class="shell">
+    <small>Enterprise Security · Portfolio demo</small>
+    <h1>Privileged Access Review Dashboard</h1>
+    <p>Prioritize risky grants, review the source evidence, and export decisions with their rationale.</p>
+  </div>
+</header>
+<main class="shell">
+  <div class="row dataset">
+    <p><strong id="dataset-name"></strong> <span class="muted" id="dataset-date"></span></p>
+    <button id="load-sample" type="button" hidden>Return to sample grants</button>
+  </div>
+  <dl class="metrics" id="overview" aria-label="Review totals"></dl>
+  <div class="workbench access">
+    <section class="panel" aria-labelledby="queue-title">
+      <div class="row">
+        <h2 id="queue-title">Access review queue</h2>
+        <button type="button" id="export">Export decision log</button>
+      </div>
+      <div class="controls method">
+        <label for="search">Search grants<input id="search" type="search" placeholder="Account, role, system, or grant ID"></label>
+        <label for="filter">Show
+          <select id="filter">
+            <option value="all">All grants</option>
+            <option value="high">High priority</option>
+            <option value="flagged">Flagged grants</option>
+            <option value="unreviewed">Pending decisions</option>
+            <option value="reviewed">Reviewed grants</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted" id="result-count"></p>
+      <div id="queue" class="table-wrap"></div>
+      <div id="pages" class="row method" hidden>
+        <button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </section>
+    <section class="panel" id="record" aria-labelledby="record-title">
+      <div class="row">
+        <h2 id="record-title" tabindex="-1"></h2>
+        <div id="record-status"></div>
+      </div>
+      <dl id="record-fields" class="facts"></dl>
+      <p class="muted" id="record-note" hidden></p>
+      <div class="summary">
+        <h3>AI-assisted evidence summary</h3>
+        <div id="access-summary"></div>
+      </div>
+      <h3>Policy findings</h3>
+      <ul id="record-findings" class="findings"></ul>
+      <form id="decision-form">
+        <h3>Review decision</h3>
+        <p class="muted" id="review-hint"></p>
+        <div class="controls">
+          <label for="decision">Disposition
+            <select id="decision" required>
+              <option value="">Choose a decision</option><option>Keep</option><option>Recommend revoke</option><option>Escalate</option>
+            </select>
+          </label>
+          <label for="reason">Rationale
+            <textarea id="reason" rows="2" maxlength="500" required></textarea>
+          </label>
+        </div>
+        <button class="primary" id="save" type="submit">Save decision</button>
+        <p id="save-status" class="status" role="status"></p>
+      </form>
+    </section>
+    <button class="panel record-empty" type="button" id="clear" hidden>Clear filters to show grants</button>
+  </div>
+  <section class="panel" aria-labelledby="evaluation-title">
+    <h2 id="evaluation-title">How the policy performed</h2>
+    <p class="muted" id="evaluation-context"></p>
+    <div id="benchmark" class="table-wrap"></div>
+    <details class="method">
+      <summary>Examples that changed the results</summary>
+      <div id="cases" class="table-wrap"></div>
+    </details>
+    <details>
+      <summary>Policy and model</summary>
+      <p class="muted">The baseline checks inactivity of at least 90 days, role allowlists, owners, and grant expiry. The enhanced policy checks assignment end dates and recognizes grant-specific approval evidence before flagging excess privileges. A local Naive Bayes model groups findings in the evidence summary. Each finding links to the record fields used by the policy.</p>
+    </details>
+  </section>
+  <section class="panel import" aria-labelledby="import-title">
+    <h2 id="import-title">Try another dataset</h2>
+    <p class="muted">Use the 120-grant synthetic CSV or load a file using its column names. Imported records and decisions stay in the open page. Export the decision log before closing it.</p>
+    <form id="import-form" class="controls method">
+      <label for="as-of">Review date<input id="as-of" type="date" required></label>
+      <label for="csv-file">CSV file<input id="csv-file" type="file" accept=".csv,text/csv" required></label>
+      <button id="import-button" type="submit">Load CSV</button>
+      <button id="template" type="button">Download sample CSV</button>
+    </form>
+    <p class="status" id="import-status" role="status"></p>
+  </section>
+</main>
