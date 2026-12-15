@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="en" data-app="access">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privileged Access Review Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #18222d;
+  background: #f4f6f5;
+  --surface: #fff;
+  --line: #dce3e2;
+  --muted: #4f5f6c;
+  --accent: #105b4e;
+  --accent-bg: #eaf5f0;
+  --hero: #142f2d;
+  --hero-muted: #bdd8ce;
+  --warn-bg: #fff2d8;
+  --warn-ink: #71400b;
+  --done-bg: #e4f3e8;
+  --done-ink: #215d38;
+  --alert-bg: #fce7e7;
+  --alert-ink: #8c3030;
+}
+[data-app="access"] {
+  background: #f3f5f8;
+  --accent: #254e8a;
+  --accent-bg: #eaf0fa;
+  --hero: #172842;
+  --hero-muted: #cedaf2;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 0; }
+button, select { font: inherit; }
+button, select { min-height: 2.375rem; }
+button {
+  cursor: pointer;
+  padding: .45rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  background: var(--surface);
+  color: inherit;
+  font-weight: 600;
+}
+button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); }
+button:disabled { cursor: default; opacity: .52; }
+button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+button.primary:hover:not(:disabled) { background: var(--hero); color: white; }
+button.link { border: 0; padding: 0; color: var(--accent); min-height: 2rem; text-align: left; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+a { color: var(--accent); }
+.shell { width: min(100% - 3rem, 78rem); margin-inline: auto; }
+.hero { padding: 2.125rem 0 2.5rem; color: white; background: var(--hero); }
+.hero small { color: var(--hero-muted); font-size: .8125rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+h1 { font-size: clamp(1.85rem, 5vw, 3rem); letter-spacing: -.045em; line-height: 1.05; margin: .5rem 0; }
+.hero p { margin: .75rem 0 0; max-width: 47rem; color: var(--hero-muted); }
+main { padding-block: 1.5rem 3rem; }
+h2, h3 { margin: 0; line-height: 1.22; letter-spacing: -.018em; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+p { line-height: 1.55; margin: .55rem 0; }
+.muted { color: var(--muted); font-size: .875rem; }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0 0 1rem;
+}
+.metrics > div { border: 1px solid var(--line); border-radius: .5rem; padding: .8rem 1rem; background: var(--surface); }
+.metrics dt { color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.metrics dd { margin: .2rem 0 0; font-size: 1.6rem; letter-spacing: -.04em; font-weight: 650; font-variant-numeric: tabular-nums; }
+.metrics-compact { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: .875rem; }
+.metrics-compact > div { background: #f8faf9; }
+.panel { padding: 1rem 1.125rem; background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; min-width: 0; }
+
+.workbench { display: grid; grid-template-columns: minmax(13rem, 1.1fr) minmax(0, 3.5fr); gap: 1rem; align-items: start; }
+.workbench.access { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.navlist { display: grid; gap: .375rem; margin-top: .75rem; }
+.navlist button { text-align: left; font-weight: 500; border-color: transparent; min-height: 2.75rem; }
+.navlist button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); font-weight: 650; color: var(--accent); }
+.navlist button small { display: block; color: var(--muted); margin-top: .1rem; }
+.row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: .75rem; row-gap: .5rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+.badge { display: inline-block; border-radius: .25rem; padding: .2rem .45rem; font-size: .75rem; line-height: 1.2; font-weight: 650; background: #edf1f3; color: #3b4a55; }
+.badge.active { background: var(--accent-bg); color: var(--accent); }
+.badge.warn { color: var(--warn-ink); background: var(--warn-bg); }
+.badge.alert { color: var(--alert-ink); background: var(--alert-bg); }
+.badge.done { color: var(--done-ink); background: var(--done-bg); }
+.workbench + .panel { margin-top: 1rem; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: 1rem 0; }
+.compare > div { min-width: 0; }
+pre {
+  margin: .4rem 0 0;
+  padding: .875rem;
+  min-height: 13rem;
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  background: #f7f9f8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: .8125rem/1.6 Consolas, "Courier New", monospace;
+  tab-size: 4;
+}
+mark { background: var(--warn-bg); color: var(--warn-ink); }
+.summary { border-left: 3px solid var(--accent); padding: .7rem .8rem; background: var(--accent-bg); margin-block: .875rem; overflow-wrap: anywhere; }
+.summary p { margin: .2rem 0 0; font-size: .875rem; }
+.table-wrap { overflow-x: auto; margin-top: .65rem; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 650; font-size: .75rem; }
+td:first-child, th:first-child { padding-left: .25rem; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.selected { background: var(--accent-bg); }
+.workbench.access th:nth-child(3) { white-space: nowrap; }
+.entry { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.entry small { color: var(--muted); display: block; }
+select {
+  max-width: 100%;
+  background: #fff;
+  border: 1px solid #a6b1bc;
+  border-radius: .375rem;
+  color: inherit;
+  padding: .35rem .45rem;
+}
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .325rem .75rem; margin: .875rem 0; font-size: .875rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.findings { padding-left: 1.2rem; margin: .5rem 0 .75rem; font-size: .875rem; }
+.findings li { margin-bottom: .4rem; line-height: 1.45; }
+details > summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+details + details { margin-top: .75rem; }
+.method { margin-top: .75rem; }
+.status { min-height: 1.4rem; margin-bottom: 0; color: var(--accent); font-size: .875rem; font-weight: 550; }
+@media (max-width: 900px) {
+  .workbench.access { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .shell { width: calc(100% - 1.5rem); }
+  .workbench, .compare { grid-template-columns: minmax(0, 1fr); }
+  .navlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics, .metrics-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { padding: .875rem; }
+  pre { min-height: 0; }
+  th, td { overflow-wrap: anywhere; }
+}
+@media print {
+  .hero { background: transparent; color: #000; padding-block: 0; }
+  .hero small, .hero p { color: #333; }
+  .shell { width: 100%; }
+  button { border: 0; }
+}
+input { font: inherit; min-height: 2.375rem; border: 1px solid #a6b1bc; border-radius: .375rem; padding: .35rem .45rem; width: min(100%, 24rem); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.controls label { display: grid; gap: .25rem; color: var(--muted); font-size: .8125rem; font-weight: 600; flex: 1 1 10rem; }
+.controls label:first-child { flex: 1.65 1 12rem; }
+.controls input, .controls textarea, .controls select { font: inherit; width: 100%; color: #18222d; font-weight: 400; font-size: .875rem; }
+.controls input, .controls textarea { min-height: 2.375rem; padding: .35rem .45rem; border: 1px solid #a6b1bc; border-radius: .375rem; background: white; }
+.controls textarea { resize: vertical; }
+#decision-form .controls { margin: .6rem 0; align-items: start; }
+#decision-form label:last-child { flex: 2 1 12rem; }
+#import-form label { flex: 1 1 12rem; }
+button.record-empty { min-height: 6rem; color: var(--accent); }
+.dataset { margin-bottom: .625rem; }
+.import { margin-top: 1rem; }
+.queue tr.selected th, tr.selected button { background: transparent; }
+.entry { line-height: 1.35; }
+.entry span { text-decoration: underline; text-underline-offset: .15em; }
+tbody th[scope="row"] { padding: .6rem .35rem; font-size: .875rem; color: inherit; }
+#queue th:nth-child(3) { white-space: nowrap; }
+h2[tabindex="-1"] { scroll-margin-top: 1rem; }
+#queue .badge { white-space: nowrap; }
+@media (max-width: 480px) {
+  #queue td, #queue tbody th { font-size: .75rem; padding-inline: .25rem; }
+  #queue td .entry, #queue button.entry { font-size: .75rem; }
+  #queue .badge { padding-inline: .25rem; }
+}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="shell">
+    <small>Enterprise Security · Portfolio demo</small>
+    <h1>Privileged Access Review Dashboard</h1>
+    <p>Prioritize risky grants, review the source evidence, and export decisions with their rationale.</p>
+  </div>
+</header>
+<main class="shell">
+  <div class="row dataset">
+    <p><strong id="dataset-name"></strong> <span class="muted" id="dataset-date"></span></p>
+    <button id="load-sample" type="button" hidden>Return to sample grants</button>
+  </div>
+  <dl class="metrics" id="overview" aria-label="Review totals"></dl>
+  <div class="workbench access">
+    <section class="panel" aria-labelledby="queue-title">
+      <div class="row">
+        <h2 id="queue-title">Access review queue</h2>
+        <button type="button" id="export">Export decision log</button>
+      </div>
+      <div class="controls method">
+        <label for="search">Search grants<input id="search" type="search" placeholder="Account, role, system, or grant ID"></label>
+        <label for="filter">Show
+          <select id="filter">
+            <option value="all">All grants</option>
+            <option value="high">High priority</option>
+            <option value="flagged">Flagged grants</option>
+            <option value="unreviewed">Pending decisions</option>
+            <option value="reviewed">Reviewed grants</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted" id="result-count"></p>
+      <div id="queue" class="table-wrap"></div>
+      <div id="pages" class="row method" hidden>
+        <button id="prev" type="button">Previous</button><span id="page-label"></span><button id="next" type="button">Next</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </section>
+    <section class="panel" id="record" aria-labelledby="record-title">
+      <div class="row">
+        <h2 id="record-title" tabindex="-1"></h2>
+        <div id="record-status"></div>
+      </div>
+      <dl id="record-fields" class="facts"></dl>
+      <p class="muted" id="record-note" hidden></p>
+      <div class="summary">
+        <h3>AI-assisted evidence summary</h3>
+        <div id="access-summary"></div>
+      </div>
+      <h3>Policy findings</h3>
+      <ul id="record-findings" class="findings"></ul>
+      <form id="decision-form">
+        <h3>Review decision</h3>
+        <p class="muted" id="review-hint"></p>
+        <div class="controls">
+          <label for="decision">Disposition
+            <select id="decision" required>
+              <option value="">Choose a decision</option><option>Keep</option><option>Recommend revoke</option><option>Escalate</option>
+            </select>
+          </label>
+          <label for="reason">Rationale
+            <textarea id="reason" rows="2" maxlength="500" required></textarea>
+          </label>
+        </div>
+        <button class="primary" id="save" type="submit">Save decision</button>
+        <p id="save-status" class="status" role="status"></p>
+      </form>
+    </section>
+    <button class="panel record-empty" type="button" id="clear" hidden>Clear filters to show grants</button>
+  </div>
+  <section class="panel" aria-labelledby="evaluation-title">
+    <h2 id="evaluation-title">How the policy performed</h2>
+    <p class="muted" id="evaluation-context"></p>
+    <div id="benchmark" class="table-wrap"></div>
+    <details class="method">
+      <summary>Examples that changed the results</summary>
+      <div id="cases" class="table-wrap"></div>
+    </details>
+    <details>
+      <summary>Policy and model</summary>
+      <p class="muted">The baseline checks inactivity of at least 90 days, role allowlists, owners, and grant expiry. The enhanced policy checks assignment end dates and recognizes grant-specific approval evidence before flagging excess privileges. A local Naive Bayes model groups findings in the evidence summary. Each finding links to the record fields used by the policy.</p>
+    </details>
+  </section>
+  <section class="panel import" aria-labelledby="import-title">
+    <h2 id="import-title">Try another dataset</h2>
+    <p class="muted">Use the 120-grant synthetic CSV or load a file using its column names. Imported records and decisions stay in the open page. Export the decision log before closing it.</p>
+    <form id="import-form" class="controls method">
+      <label for="as-of">Review date<input id="as-of" type="date" required></label>
+      <label for="csv-file">CSV file<input id="csv-file" type="file" accept=".csv,text/csv" required></label>
+      <button id="import-button" type="submit">Load CSV</button>
+      <button id="template" type="button">Download sample CSV</button>
+    </form>
+    <p class="status" id="import-status" role="status"></p>
+  </section>
+</main>
+
+<script>
+(function (root) {
+  "use strict";
+
+  const policy = {
+    id: "PAR-2.0",
+    date: "2026-12-15",
+    staleDays: 90,
+    roles: {
+      "Support Analyst": ["Read tickets"],
+      "Platform Engineer": ["Read logs", "Restart service"],
+      "Identity Admin": ["Manage identities"],
+      "Vendor Operator": ["Read logs"],
+      "Service Account": ["Run backup"],
+      "Backup Admin": ["Run backup", "Restore backup"],
+    },
+  };
+  const day = 86400000;
+
+  function ageInDays(date, asOf) {
+    return (Date.parse(asOf) - Date.parse(date)) / day;
+  }
+
+  function scan(record, asOf, includeLifecycle) {
+    const {role, privilege, lastUsed, granted, owner, expires, status, assignmentEnd,
+      exceptionId, exceptionPrivilege, exceptionUntil} = record;
+    const findings = [];
+    const exceptions = [];
+    if (status === "Disabled") return {findings, exceptions};
+
+    const ended = includeLifecycle && assignmentEnd && ageInDays(assignmentEnd, asOf) > 0;
+    if (ended) {
+      findings.push({type: "Retired assignment", severity: "High",
+        evidence: "The assignment ended on " + assignmentEnd + " and the grant is enabled."});
+    }
+
+    const activity = lastUsed || granted;
+    const idleDays = ageInDays(activity, asOf);
+    if (idleDays >= policy.staleDays) {
+      findings.push({type: "Stale access", severity: "Medium",
+        evidence: (lastUsed ? "Last used " : "Unused since grant on ") + activity +
+          " (" + idleDays + " days as of " + asOf + ")."});
+    }
+
+    const allowed = Object.hasOwn(policy.roles, role) ? policy.roles[role] : null;
+    if (!allowed) {
+      findings.push({type: "Unknown role", severity: "Medium",
+        evidence: role + " is missing from the role allowlist."});
+    } else if (!allowed.includes(privilege)) {
+      const exceptionApplies = includeLifecycle && !ended && exceptionId &&
+        exceptionPrivilege === privilege && exceptionUntil && ageInDays(exceptionUntil, asOf) <= 0;
+      if (exceptionApplies) {
+        exceptions.push({type: "Approved exception", severity: "Info",
+          evidence: exceptionId + " covers " + privilege + " through " + exceptionUntil +
+            ". Other policy checks still apply."});
+      } else {
+        findings.push({type: "Excess privilege", severity: "High",
+          evidence: privilege + " falls outside the allowlist for " + role + "."});
+      }
+    }
+
+    if (!owner.trim()) findings.push({type: "Missing owner", severity: "Medium", evidence: "The owner field is empty."});
+    if (expires && ageInDays(expires, asOf) > 0) {
+      findings.push({type: "Expired grant", severity: "High",
+        evidence: "The grant expired on " + expires + " and is enabled."});
+    }
+
+    return {findings, exceptions};
+  }
+
+  function comparePolicy(records, asOf, includeLifecycle) {
+    const annotated = new Set(records.flatMap(record => record.truth.map(type => record.id + ":" + type)));
+    const predicted = records.flatMap(record => scan(record, asOf, includeLifecycle).findings.map(finding => ({
+      ...finding, source: record.id,
+    })));
+    const predictedKeys = new Set(predicted.map(item => item.source + ":" + item.type));
+    const falsePositives = predicted.filter(item => !annotated.has(item.source + ":" + item.type));
+    const missed = records.flatMap(record => record.truth.filter(type => !predictedKeys.has(record.id + ":" + type))
+      .map(type => ({type, source: record.id, evidence: record.note})));
+    const correct = predicted.length - falsePositives.length;
+    return {
+      correct, falsePositives, missed,
+      precision: predicted.length ? correct / predicted.length : null,
+      recall: annotated.size ? correct / annotated.size : null,
+    };
+  }
+
+  const engine = {policy, scan, comparePolicy};
+  if (typeof module !== "undefined") module.exports = engine;
+  else root.ReviewEngine = engine;
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  const samples = [
+    ["GR-001", "Avery Example", "Support Analyst", "Manage identities", "Identity Center", ["Stale access", "Excess privilege"], {lastUsed: "2026-08-12"}],
+    ["GR-002", "Jordan Example", "Identity Admin", "Manage identities", "Identity Center", []],
+    ["GR-003", "vendor-demo-03", "Vendor Operator", "Read logs", "Observability", ["Missing owner", "Expired grant"], {owner: "", expires: "2026-12-01"}],
+    ["GR-004", "Riley Example", "Platform Engineer", "Restart service", "Operations Console", []],
+    ["GR-005", "backup-service-05", "Service Account", "Run backup", "Backup Console", ["Stale access"], {lastUsed: ""}],
+    ["GR-006", "Morgan Example", "Support Analyst", "Read tickets", "Service Desk", [], {lastUsed: "2026-07-07", status: "Disabled"}],
+    ["GR-007", "Casey Example", "Platform Engineer", "Restore backup", "Backup Console", [],
+      {exceptionId: "EX-07", exceptionPrivilege: "Restore backup", exceptionUntil: "2026-12-31",
+        note: "A temporary cross-team exception covers this backup permission."}],
+    ["GR-008", "Taylor Example", "Identity Admin", "Manage identities", "Identity Center", ["Retired assignment"],
+      {assignmentEnd: "2026-12-12", note: "The owner transferred out of Identity Operations."}],
+    ["GR-009", "vendor-demo-09", "Vendor Partner", "Restart service", "Operations Console", ["Unknown role"]],
+    ["GR-010", "Drew Example", "Backup Admin", "Restore backup", "Backup Console", []],
+    ["GR-011", "backup-service-11", "Service Account", "Run backup", "Backup Console", ["Stale access"], {lastUsed: "2026-09-16"}],
+    ["GR-012", "Jamie Example", "Support Analyst", "Read tickets", "Service Desk", ["Missing owner"], {owner: ""}],
+    ["GR-013", "vendor-demo-13", "Vendor Operator", "Read logs", "Observability", [], {expires: "2026-12-15"}],
+    ["GR-014", "Alex Example", "Platform Engineer", "Read logs", "Observability", [], {lastUsed: "2026-09-17"}],
+    ["GR-015", "Lab Partner", "Vendor Partner", "Read logs", "Observability", ["Unknown role"],
+      {exceptionId: "EX-15", exceptionPrivilege: "Read logs", exceptionUntil: "2026-12-31"}],
+    ["GR-016", "Roster Example", "Platform Engineer", "Restore backup", "Backup Console", ["Excess privilege", "Retired assignment"],
+      {assignmentEnd: "2026-12-14", exceptionId: "EX-16", exceptionPrivilege: "Restore backup", exceptionUntil: "2026-12-31"}],
+    ["GR-017", "Departed Example", "Identity Admin", "Manage identities", "Identity Center", ["Retired assignment"],
+      {note: "Directory handoff records show the owner left. The assignment end date is absent from the grant feed."}],
+    ["GR-018", "Exception Example", "Platform Engineer", "Restore backup", "Backup Console", [],
+      {note: "Review evidence confirms a still-valid backup approval. The grant feed has no structured approval fields."}],
+  ].map(([id, account, role, privilege, system, truth, overrides]) => make({
+    id, account, role, privilege, system, truth, ...overrides,
+  }));
+
+  function make(overrides) {
+    return {
+      owner: "Demo Operations", lastUsed: "2026-12-09", granted: "2026-07-01",
+      expires: "", status: "Enabled", assignmentEnd: "", exceptionId: "",
+      exceptionPrivilege: "", exceptionUntil: "", note: "", ...overrides,
+    };
+  }
+
+  // Each scenario declares its expected findings independently of scan().
+  // Repetitions vary identifiers, roles, activity dates, and exception IDs.
+  const populations = [
+    {count: 40, truth: []},
+    {count: 16, truth: ["Stale access"], lastUsed: "2026-08-14"},
+    {count: 12, truth: ["Excess privilege"], privilege: "Manage identities"},
+    {count: 8, truth: ["Expired grant"], expires: "2026-11-30"},
+    {count: 6, truth: ["Missing owner"], owner: ""},
+    {count: 8, truth: ["Retired assignment"], assignmentEnd: "2026-12-01"},
+    {count: 10, truth: [], privilege: "Restore backup", exceptionPrivilege: "Restore backup", exceptionUntil: "2026-12-20"},
+    {count: 6, truth: ["Excess privilege"], privilege: "Restore backup", exceptionPrivilege: "Restore backup", exceptionUntil: "2026-12-01"},
+    {count: 4, truth: ["Excess privilege"], privilege: "Restore backup", exceptionPrivilege: "Run backup", exceptionUntil: "2026-12-20"},
+    {count: 4, truth: ["Missing owner"], owner: "", privilege: "Restore backup", exceptionPrivilege: "Restore backup", exceptionUntil: "2026-12-15"},
+    {count: 6, truth: [], privilege: "Manage identities", status: "Disabled", assignmentEnd: "2026-07-05"},
+  ];
+  const cohort = [];
+  for (const {count, ...scenario} of populations) {
+    for (let index = 0; index < count; index++) {
+      const number = cohort.length + 1;
+      const suffix = String(number).padStart(3, "0");
+      const analyst = number % 2 === 0;
+      const lastUsed = scenario.lastUsed ? "2026-08-" + String(10 + index % 18).padStart(2, "0")
+        : "2026-12-" + String(1 + index % 12).padStart(2, "0");
+      cohort.push(make({
+        id: "LAB-" + suffix, account: "sample-account-" + suffix, system: analyst ? "Service Desk" : "Operations Console",
+        role: analyst ? "Support Analyst" : "Platform Engineer", privilege: analyst ? "Read tickets" : "Read logs",
+        ...scenario, lastUsed, exceptionId: scenario.exceptionPrivilege ? "EX-LAB-" + suffix : "",
+      }));
+    }
+  }
+
+  const fields = ["id", "account", "role", "privilege", "system", "status", "owner", "granted", "lastUsed",
+    "expires", "assignmentEnd", "exceptionId", "exceptionPrivilege", "exceptionUntil", "note"];
+  const data = {samples, cohort, fields};
+  if (typeof module !== "undefined") module.exports = data;
+  else root.AccessData = data;
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  const required = ["id", "account", "role", "privilege", "system", "status", "owner", "granted"];
+  const dates = ["granted", "lastUsed", "expires", "assignmentEnd", "exceptionUntil"];
+
+  function rowsOf(csv) {
+    const source = csv.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const rows = [];
+    let row = [];
+    let value = "";
+    let inQuote = false;
+    let quoteClosed = false;
+
+    function field() {
+      row.push(value);
+      value = "";
+      quoteClosed = false;
+    }
+
+    function line() {
+      field();
+      if (row.some(cell => cell.trim())) rows.push(row);
+      row = [];
+    }
+
+    for (let index = 0; index < source.length; index++) {
+      const character = source[index];
+      if (inQuote) {
+        if (character !== '"') value += character;
+        else if (source[index + 1] === '"') {
+          value += '"';
+          index++;
+        } else {
+          inQuote = false;
+          quoteClosed = true;
+        }
+      } else if (character === ",") field();
+      else if (character === "\n") line();
+      else if (character === '"' && !value && !quoteClosed) inQuote = true;
+      else {
+        if (quoteClosed || character === '"') throw new Error("Malformed CSV quoting.");
+        value += character;
+      }
+    }
+    if (inQuote) throw new Error("A quoted CSV field is missing its closing quote.");
+    line();
+    return rows;
+  }
+
+  function validDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value))) return false;
+    return new Date(value).toISOString().slice(0, 10) === value;
+  }
+
+  function parse(csv, fields, asOf) {
+    if (!validDate(asOf)) throw new Error("Enter a valid policy review date.");
+    const [rawHeaders, ...rows] = rowsOf(csv);
+    if (!rawHeaders || !rows.length) throw new Error("Include a header and at least one access grant.");
+    if (rows.length > 5000) throw new Error("A file can contain at most 5,000 grants.");
+    const headers = rawHeaders.map(value => value.trim());
+    if (new Set(headers).size !== headers.length || headers.some(name => !fields.includes(name))) {
+      throw new Error("Use unique columns from the sample CSV.");
+    }
+    const missing = required.filter(name => !headers.includes(name));
+    if (missing.length) throw new Error("Missing columns: " + missing.join(", ") + ".");
+
+    const ids = new Set();
+    return rows.map((cells, index) => {
+      const fail = reason => { throw new Error("Grant row " + (index + 1) + ": " + reason); };
+      if (cells.length !== headers.length) fail("the number of cells differs from the header.");
+      const values = new Map(cells.map((value, column) => [headers[column], value.trim()]));
+      const record = Object.fromEntries(fields.map(name => [name, values.get(name) || ""]));
+      if (required.some(name => name !== "owner" && !record[name])) fail("a required field is empty.");
+      if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/.test(record.id)) fail("grant ID must use 1–40 letters, numbers, periods, underscores, or hyphens.");
+      if (ids.has(record.id)) fail("grant ID " + record.id + " is duplicated.");
+      ids.add(record.id);
+      if (!["Enabled", "Disabled"].includes(record.status)) fail("status must be Enabled or Disabled.");
+      if (dates.some(name => record[name] && !validDate(record[name]))) fail("use valid YYYY-MM-DD dates.");
+      if (record.granted > asOf || record.lastUsed > asOf || (record.lastUsed && record.lastUsed < record.granted)) {
+        fail("grant and activity dates must fit the review date.");
+      }
+      const exceptionFields = ["exceptionId", "exceptionPrivilege", "exceptionUntil"].filter(name => record[name]);
+      if (exceptionFields.length !== 0 && exceptionFields.length !== 3) fail("supply all three exception fields together.");
+      if (Object.values(record).some(value => value.length > 1000)) fail("fields must be 1,000 characters or fewer.");
+      return record;
+    });
+  }
+
+  function serialize(records, fields) {
+    const quote = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+    return [fields.join(","), ...records.map(record => fields.map(name => quote(record[name])).join(","))].join("\r\n");
+  }
+
+  const csv = {parse, serialize};
+  if (typeof module !== "undefined") module.exports = csv;
+  else root.AccessCsv = csv;
+})(globalThis);
+
+</script>
+<script>
+(function (root) {
+  "use strict";
+
+  const training = {
+    "Entitlement policy": ["excess privilege outside allowlist assigned role permissions escalation",
+      "unknown role missing from access policy entitlement catalog"],
+    "Grant lifecycle": ["stale access last used grant inactivity no recorded use idle",
+      "expired grant enabled account past expiry", "retired assignment terminated or transferred former assignment"],
+    "Ownership": ["missing owner empty owner field ownership unclear",
+      "missing owner assignment orphaned grant"],
+  };
+
+  // Multinomial Naive Bayes with Laplace smoothing. The model ranks subjects
+  // for the summary. The policy engine exclusively controls flagging.
+  const tokens = text => text.toLowerCase().match(/[a-z]+/g) || [];
+  const classes = Object.entries(training).map(([label, examples]) => {
+    const words = examples.flatMap(tokens);
+    const counts = new Map();
+    for (const word of words) counts.set(word, (counts.get(word) || 0) + 1);
+    return {label, counts, total: words.length, documents: examples.length};
+  });
+  const vocabulary = new Set(classes.flatMap(item => [...item.counts.keys()]));
+  const documentCount = classes.reduce((sum, item) => sum + item.documents, 0);
+
+  function classify(text) {
+    const words = tokens(text).filter(word => vocabulary.has(word));
+    if (!words.length) return "Other finding";
+    const scores = classes.map(item => ({
+      label: item.label,
+      score: words.reduce((sum, word) =>
+        sum + Math.log(((item.counts.get(word) || 0) + 1) / (item.total + vocabulary.size)),
+      Math.log(item.documents / documentCount)),
+    })).sort((a, b) => b.score - a.score);
+    return scores[0].score - scores[1].score < 1e-9 ? "Other finding" : scores[0].label;
+  }
+
+  if (typeof module !== "undefined") module.exports = {classify};
+  else root.AccessModel = {classify};
+})(globalThis);
+
+</script>
+<script>
+"use strict";
+
+const UI = (() => {
+  function node(tag, content, props = {}) {
+    const element = document.createElement(tag);
+    for (const [name, value] of Object.entries(props)) {
+      if (value != null) element.setAttribute(name, value);
+    }
+    if (content != null) element.append(...[].concat(content));
+    return element;
+  }
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function badge(text, tone = "neutral") {
+    return node("span", text, {class: "badge " + tone});
+  }
+
+  function metrics(target, items) {
+    target.replaceChildren(...items.map(([label, value]) =>
+      node("div", [node("dt", label), node("dd", String(value))])
+    ));
+  }
+
+  function table(headers, rows) {
+    const headerRow = node("tr", headers.map(name => node("th", name, {scope: "col"})));
+    const bodyRows = rows.map(row => node("tr", row.map((cell, index) => node(index ? "td" : "th", cell,
+      index ? {} : {scope: "row"}))));
+    return node("table", [node("thead", headerRow), node("tbody", bodyRows)]);
+  }
+
+  function download(filename, text, contentType) {
+    const url = URL.createObjectURL(new Blob([text], {type: contentType}));
+    const link = node("a", null, {href: url, download: filename});
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return {node, byId, badge, metrics, table, download};
+})();
+
+</script>
+<script>
+"use strict";
+
+const {node, byId, badge, metrics, table, download} = UI;
+const {samples, cohort, fields} = AccessData;
+const {policy, scan, comparePolicy} = ReviewEngine;
+const {classify} = AccessModel;
+
+const sampleName = "Synthetic sample";
+const pageSize = 12;
+const storageKey = "privileged-access-review:" + policy.id + ":" + policy.date;
+const sampleDecisions = loadDecisions();
+let dataset = sampleName;
+let asOf = policy.date;
+let decisions = sampleDecisions;
+let entries = [];
+let current = null;
+let page = 0;
+let unexported = false;
+
+function loadDecisions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    return new Map(Array.isArray(saved) ? saved.filter(item => Array.isArray(item) &&
+      samples.some(record => record.id === item[0]) && item[1] &&
+      ["Keep", "Recommend revoke", "Escalate"].includes(item[1].disposition) &&
+      typeof item[1].rationale === "string" && typeof item[1].savedAt === "string") : []);
+  } catch {
+    return new Map();
+  }
+}
+
+function setDataset(records, name, date) {
+  unexported = false;
+  dataset = name;
+  asOf = date;
+  decisions = name === sampleName ? sampleDecisions : new Map();
+  entries = records.map(record => {
+    const {findings, exceptions} = scan(record, asOf, true);
+    const rank = findings.some(item => item.severity === "High") ? 2 : Number(findings.length > 0);
+    const evidence = [...findings, ...exceptions].map((item, index) => ({...item, id: record.id + "-F" + (index + 1)}));
+    const searchable = [record.id, record.account, record.role, record.privilege, record.system, record.owner]
+      .join(" ").toLowerCase();
+    return {record, rank, count: findings.length, evidence, searchable};
+  }).sort((a, b) => b.rank - a.rank || b.count - a.count || a.record.id.localeCompare(b.record.id));
+  resetFilters();
+}
+
+function resetFilters() {
+  byId("filter").value = "all";
+  byId("search").value = "";
+  page = 0;
+  current = null;
+  render();
+}
+
+function filteredEntries() {
+  const term = byId("search").value.trim().toLowerCase();
+  const filter = byId("filter").value;
+  return entries.filter(entry => {
+    if (term && !entry.searchable.includes(term)) return false;
+    switch (filter) {
+      case "high": return entry.rank === 2;
+      case "flagged": return entry.rank > 0;
+      case "unreviewed": return entry.record.status === "Enabled" && !decisions.has(entry.record.id);
+      case "reviewed": return decisions.has(entry.record.id);
+      default: return true;
+    }
+  });
+}
+
+function renderQueue(visible) {
+  const rows = visible.map(entry => {
+    const {record, rank, count} = entry;
+    const button = node("button", [node("span", record.id), node("small", record.account)],
+      {class: "link entry", type: "button", "aria-pressed": String(record.id === current)});
+    button.addEventListener("click", () => {
+      current = record.id;
+      render();
+      byId("record-title").focus();
+    });
+    const disposition = decisions.get(record.id)?.disposition;
+    return [
+      button,
+      node("span", [record.role, node("small", record.system)], {class: "entry"}),
+      badge(rank === 2 ? "High · " + count : rank === 1 ? "Review · " + count : "Clear",
+        rank === 2 ? "alert" : rank === 1 ? "warn" : "neutral"),
+      badge(disposition ? "Reviewed" : (record.status === "Disabled" ? "Disabled" : "Pending"), disposition ? "done" : "neutral"),
+    ];
+  });
+  const queue = byId("queue");
+  if (!rows.length) {
+    queue.replaceChildren(node("p", "No grants match your filters.", {class: "muted"}));
+    return;
+  }
+  const listing = table(["Grant", "Role and system", "Priority", "Review"], rows);
+  listing.tBodies[0].rows[visible.findIndex(entry => entry.record.id === current)]?.classList.add("selected");
+  queue.replaceChildren(listing);
+}
+
+function renderSummary(record, evidence) {
+  const groups = Map.groupBy(evidence, item => item.severity === "Info" ? "Approval evidence" : classify(item.type + " " + item.evidence));
+  const lines = [...groups].map(([topic, items]) => node("p", [
+    node("strong", topic + " · "), items.map(item => item.type).join(", "),
+    ...items.flatMap(item => [" ", node("a", "[" + item.id + "]", {href: "#" + item.id})]),
+  ]));
+  byId("access-summary").replaceChildren(...(lines.length ? lines : [node("p",
+    record.status === "Disabled" ? "This grant is disabled. The policy evaluates enabled grants." :
+      "The policy found zero issues in the supplied fields. Check any source note before deciding."
+  )]));
+}
+
+function renderRecord(entry) {
+  byId("record").hidden = !entry;
+  byId("clear").hidden = Boolean(entry);
+  byId("save-status").textContent = "";
+  if (!entry) return;
+
+  const {record, evidence} = entry;
+  const saved = decisions.get(record.id);
+  const disabled = record.status === "Disabled";
+  byId("record-title").textContent = record.id + " · " + record.account;
+  byId("record-status").replaceChildren(badge(saved?.disposition || record.status, saved ? "done" : "neutral"));
+  const facts = [
+    ["System", record.system], ["Role", record.role], ["Permission", record.privilege],
+    ["Last activity", record.lastUsed || "No recorded use"], ["Granted", record.granted],
+    ["Expires", record.expires || "—"], ["Assignment ends", record.assignmentEnd || "—"],
+    ["Owner", record.owner || "Unassigned"],
+  ];
+  byId("record-fields").replaceChildren(...facts.flatMap(([label, value]) => [node("dt", label), node("dd", value)]));
+  byId("record-note").hidden = !record.note;
+  byId("record-note").textContent = record.note;
+  renderSummary(record, evidence);
+  byId("record-findings").replaceChildren(...(evidence.length ? evidence.map(item => node("li", [
+    node("strong", item.type + ". "), item.evidence, " ", node("code", "[" + item.id + "]"),
+  ], {id: item.id, tabindex: "-1"})) : [node("li", "No automatic findings.")]));
+
+  byId("decision").value = saved?.disposition || "";
+  byId("reason").value = saved?.rationale || "";
+  byId("decision").disabled = byId("reason").disabled = byId("save").disabled = disabled;
+  byId("review-hint").textContent = disabled ? "Review decisions apply to enabled grants." :
+    dataset === sampleName ? "Saved sample decisions stay in this browser when storage is available." :
+      "Export reviewed grants to keep the decisions from this file.";
+}
+
+function render() {
+  const rows = filteredEntries();
+  const pages = Math.ceil(rows.length / pageSize);
+  page = Math.max(0, Math.min(page, pages - 1));
+  const visible = rows.slice(page * pageSize, (page + 1) * pageSize);
+  if (!visible.some(item => item.record.id === current)) current = visible[0]?.record.id;
+
+  byId("dataset-name").textContent = dataset;
+  byId("dataset-date").textContent = " · Policy date " + asOf;
+  byId("load-sample").hidden = dataset === sampleName;
+  metrics(byId("overview"), [
+    ["Grant records", entries.length],
+    ["High-priority grants", entries.filter(item => item.rank === 2).length],
+    ["Grants flagged", entries.filter(item => item.rank > 0).length],
+    ["Human decisions", decisions.size],
+  ]);
+  byId("result-count").textContent = rows.length + " of " + entries.length + " grants · highest priority first";
+  byId("pages").hidden = pages <= 1;
+  byId("page-label").textContent = "Page " + (page + 1) + " of " + pages;
+  byId("prev").disabled = page === 0;
+  byId("next").disabled = page >= pages - 1;
+  byId("export").disabled = decisions.size === 0;
+  renderQueue(visible);
+  renderRecord(visible.find(item => item.record.id === current));
+}
+
+function renderEvaluation() {
+  const records = [...samples, ...cohort];
+  const scenarios = [["Baseline", false], ["Enhanced", true]];
+  const percent = value => value == null ? "—" : (value * 100).toFixed(1) + "%";
+  const rows = scenarios.map(([label, enabled]) => {
+    const result = comparePolicy(records, policy.date, enabled);
+    return [label, result.correct, result.falsePositives.length, result.missed.length,
+      percent(result.precision), percent(result.recall)].map(String);
+  });
+  byId("evaluation-context").textContent = records.length + " labeled synthetic grants (" + samples.length +
+    " walkthrough cases and " + cohort.length + " generated scenario records). The comparison uses the same dataset and exact grant ID and finding type.";
+  byId("benchmark").append(table(
+    ["Policy", "Correct flags", "False positives", "Missed findings", "Precision", "Recall"], rows
+  ));
+  const examples = [
+    ["GR-007", "Flagged a backup permission", "Recognized a valid approval through December 31"],
+    ["GR-008", "Missed an ended assignment", "Flagged the enabled grant after the assignment ended"],
+    ["GR-017", "Missed a departed owner", "Still missed without a structured assignment end date"],
+    ["GR-018", "Flagged a backup permission", "Still flagged without structured approval evidence"],
+  ];
+  byId("cases").append(table(["Sample grant", "Baseline", "Enhanced"], examples));
+}
+
+byId("decision-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const entry = entries.find(item => item.record.id === current);
+  if (!entry || entry.record.status === "Disabled") return;
+  const disposition = byId("decision").value;
+  const rationale = byId("reason").value.trim();
+  if (!rationale) {
+    byId("save-status").textContent = "Enter a reason for the decision.";
+    byId("reason").focus();
+    return;
+  }
+  decisions.set(current, {disposition, rationale, savedAt: new Date().toISOString()});
+  if (dataset !== sampleName) unexported = true;
+  let savedMessage = "Decision saved for " + current + ".";
+  if (dataset === sampleName) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...sampleDecisions]));
+    } catch {
+      savedMessage += " Browser storage is unavailable. Export before closing.";
+    }
+  }
+  const savedId = current;
+  render();
+  if (current === savedId) {
+    byId("save").focus({preventScroll: true});
+    byId("save-status").textContent = savedMessage;
+  } else {
+    byId("filter").focus();
+    byId("status").textContent = savedMessage;
+  }
+});
+
+byId("import-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const file = byId("csv-file").files[0];
+  if (!file) return;
+  const date = byId("as-of").value;
+  const submit = byId("import-button");
+  submit.disabled = true;
+  try {
+    if (file.size > 2_000_000) throw new Error("Use a CSV smaller than 2 MB.");
+    const records = AccessCsv.parse(await file.text(), fields, date);
+    if (unexported && !confirm("Replace the current dataset and discard its unexported decisions?")) return;
+    setDataset(records, "Imported CSV", date);
+    byId("status").textContent = "";
+    byId("import-status").textContent = "Loaded " + records.length + " grants from " + file.name + ".";
+    byId("search").focus();
+  } catch (error) {
+    byId("import-status").textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+for (const [control, event] of [["filter", "change"], ["search", "input"]]) {
+  byId(control).addEventListener(event, () => {
+    page = 0;
+    render();
+    byId("status").textContent = "";
+  });
+}
+for (const [control, change] of [["prev", -1], ["next", 1]]) {
+  byId(control).addEventListener("click", () => {
+    page += change;
+    render();
+    if (byId(control).disabled) byId(change < 0 ? "next" : "prev").focus();
+  });
+}
+byId("clear").addEventListener("click", () => {
+  resetFilters();
+  byId("search").focus();
+});
+byId("load-sample").addEventListener("click", () => {
+  if (unexported && !confirm("Return to the sample and discard unexported decisions?")) return;
+  setDataset(samples, sampleName, policy.date);
+  byId("status").textContent = "Synthetic sample loaded.";
+  byId("import-status").textContent = "";
+  byId("search").focus();
+});
+byId("template").addEventListener("click", () =>
+  download("synthetic-access-grants.csv", AccessCsv.serialize(cohort, fields), "text/csv;charset=utf-8")
+);
+byId("export").addEventListener("click", () => {
+  const log = entries.filter(item => decisions.has(item.record.id)).map(({record, evidence}) => ({
+    grantId: record.id,
+    ...decisions.get(record.id),
+    evidence,
+    sourceNote: record.note || null,
+  }));
+  download("privileged-access-review.json", JSON.stringify({policy: policy.id, asOf, source: dataset, decisions: log}, null, 2),
+    "application/json");
+  unexported = false;
+  byId("status").textContent = "Decision log exported (" + log.length + " grants).";
+});
+
+byId("as-of").value = policy.date;
+renderEvaluation();
+setDataset(samples, sampleName, policy.date);
+
+</script>
+</body>
+</html>
